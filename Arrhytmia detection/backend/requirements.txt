@@ -1,0 +1,14 @@
+flask
+flask-cors
+numpy
+pandas
+tensorflow
+keras
+scikit-learn
+scipy
+matplotlib
+opencv-python
+joblib
+python-dotenv
+gunicorn
+openai

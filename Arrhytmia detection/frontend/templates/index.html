@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arrhythmia Detection - ECG Analysis AI</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/script.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-heartbeat"></i>
+                    <h1>ECG Arrhythmia Detection</h1>
+                    <p>Advanced AI-powered cardiac rhythm analysis</p>
+                </div>
+                <div class="status-indicator">
+                    <span id="api-status" class="status-badge">
+                        <i class="fas fa-circle"></i> Checking...
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Instructions Panel -->
+            <div class="section instructions-section">
+                <div class="section-header">
+                    <i class="fas fa-info-circle"></i>
+                    <h2>How to Use</h2>
+                </div>
+                <div class="section-body">
+                    <ol class="instructions-list">
+                        <li>Provide 12-lead ECG data (12 leads with 5000 samples each)</li>
+                        <li>Upload or paste your data in CSV or JSON format</li>
+                        <li>Click "Analyze ECG" to run the AI prediction</li>
+                        <li>View detailed results with confidence scores</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- Input Methods Section -->
+            <div class="section input-section">
+                <div class="section-header">
+                    <i class="fas fa-upload"></i>
+                    <h2>Input ECG Data</h2>
+                </div>
+                <div class="section-body">
+                    <div class="input-tabs">
+                        <button class="tab-btn active" data-tab="upload">Upload File</button>
+                        <button class="tab-btn" data-tab="paste">Paste Data</button>
+                        <button class="tab-btn" data-tab="generate">Generate Test Data</button>
+                    </div>
+
+                    <!-- Upload Tab -->
+                    <div id="upload-tab" class="tab-content active">
+                        <div class="upload-area" id="uploadArea">
+                            <div class="upload-icon">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                            </div>
+                            <h3>Drag and drop your file here</h3>
+                            <p>or click to browse</p>
+                            <input type="file" id="fileInput" accept=".csv,.json,.xlsx" hidden>
+                        </div>
+                        <p class="text-muted small">Supported formats: CSV, JSON</p>
+                    </div>
+
+                    <!-- Paste Tab -->
+                    <div id="paste-tab" class="tab-content">
+                        <textarea id="pasteInput" class="data-input" placeholder="Paste your JSON or CSV data here..."></textarea>
+                        <button class="btn btn-secondary" id="parseBtn">Parse Data</button>
+                    </div>
+
+                    <!-- Generate Tab -->
+                    <div id="generate-tab" class="tab-content">
+                        <div class="generate-form">
+                            <div class="form-group">
+                                <label for="sampleCount">Number of Samples:</label>
+                                <input type="number" id="sampleCount" min="1" max="10" value="1">
+                            </div>
+                            <div class="form-group">
+                                <label for="arrhythmiaType">Arrhythmia Type (optional):</label>
+                                <select id="arrhythmiaType">
+                                    <option value="">Random</option>
+                                    <option value="0">Normal Sinus Rhythm</option>
+                                    <option value="1">Atrial Fibrillation</option>
+                                    <option value="2">Supraventricular Tachycardia</option>
+                                    <option value="3">Ventricular Tachycardia</option>
+                                    <option value="4">Bradycardia</option>
+                                </select>
+                            </div>
+                            <button class="btn btn-primary" id="generateBtn">Generate Test Data</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Preview Section -->
+            <div class="section preview-section" id="previewSection" style="display: none;">
+                <div class="section-header">
+                    <i class="fas fa-eye"></i>
+                    <h2>Data Preview</h2>
+                </div>
+                <div class="section-body">
+                    <div id="dataPreview"></div>
+                </div>
+            </div>
+
+            <!-- Analysis Controls -->
+            <div class="section control-section">
+                <div class="section-body">
+                    <button class="btn btn-success btn-large" id="analyzeBtn" disabled>
+                        <i class="fas fa-stethoscope"></i>
+                        Analyze ECG
+                    </button>
+                    <button class="btn btn-secondary" id="clearBtn">
+                        <i class="fas fa-trash"></i>
+                        Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div class="loading-spinner" id="loadingSpinner" style="display: none;">
+                <div class="spinner"></div>
+                <p>Analyzing ECG data...</p>
+            </div>
+
+            <!-- Results Section -->
+            <div class="section results-section" id="resultsSection" style="display: none;">
+                <div class="section-header">
+                    <i class="fas fa-chart-bar"></i>
+                    <h2>Analysis Results</h2>
+                </div>
+                <div class="section-body">
+                    <!-- Prediction Card -->
+                    <div class="result-card prediction-card">
+                        <div class="card-header">
+                            <h3>Primary Prediction</h3>
+                        </div>
+                        <div class="prediction-display">
+                            <div class="prediction-icon" id="predictionIcon">
+                                <i class="fas fa-heartbeat"></i>
+                            </div>
+                            <div class="prediction-info">
+                                <div class="arrhythmia-name" id="arrhythmiaName">--</div>
+                                <div class="confidence-display">
+                                    <span>Confidence:</span>
+                                    <span class="confidence-value" id="confidenceValue">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Confidence Chart -->
+                    <div class="result-card chart-card">
+                        <div class="card-header">
+                            <h3>Confidence Distribution</h3>
+                        </div>
+                        <div id="confidenceChart" class="chart-container"></div>
+                    </div>
+
+                    <!-- Detailed Results -->
+                    <div class="result-card details-card">
+                        <div class="card-header">
+                            <h3>All Predictions</h3>
+                        </div>
+                        <div id="detailedResults" class="results-table"></div>
+                    </div>
+
+                    <!-- Diagnosis Info -->
+                    <div class="result-card info-card">
+                        <div class="card-header">
+                            <h3>Diagnosis Information</h3>
+                        </div>
+                        <div id="diagnosisInfo" class="diagnosis-content"></div>
+                    </div>
+
+                    <!-- AI Explanation -->
+                    <div class="result-card ai-card" id="aiExplanation" style="display: none;">
+                        <div class="card-header">
+                            <h3><i class="fas fa-brain"></i> AI Analysis & Recommendations</h3>
+                        </div>
+                        <div class="ai-explanation-content"></div>
+                    </div>
+
+                    <!-- Anomaly Detection -->
+                    <div class="result-card anomaly-card" id="anomalyDetection" style="display: none;">
+                        <div class="anomaly-alert"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Real-time ECG Simulator -->
+            <div class="section realtime-section">
+                <div class="section-header">
+                    <i class="fas fa-wave-square"></i>
+                    <h2>Real-time ECG Simulator</h2>
+                </div>
+                <div class="section-body">
+                    <p>Generate and analyze real-time ECG signals with different arrhythmia patterns.</p>
+                    <div class="simulator-controls">
+                        <select id="simulatorType" class="simulator-select">
+                            <option value="0">Normal Sinus Rhythm</option>
+                            <option value="1">Atrial Fibrillation</option>
+                            <option value="2">Supraventricular Tachycardia</option>
+                            <option value="3">Ventricular Tachycardia</option>
+                            <option value="4">Bradycardia</option>
+                        </select>
+                        <button class="btn btn-primary" id="startSimulator">
+                            <i class="fas fa-play"></i>
+                            Start Simulation
+                        </button>
+                        <button class="btn btn-secondary" id="stopSimulator" disabled>
+                            <i class="fas fa-stop"></i>
+                            Stop
+                        </button>
+                        <button class="btn btn-success" id="analyzeRealtime">
+                            <i class="fas fa-stethoscope"></i>
+                            Analyze Current
+                        </button>
+                    </div>
+                    <div class="ecg-display" id="ecgDisplay">
+                        <canvas id="ecgCanvas" width="800" height="200"></canvas>
+                    </div>
+                    <div id="realtimeResults" class="realtime-results" style="display: none;"></div>
+                </div>
+            </div>
+
+            <!-- Q&A Section -->
+            <div class="section qa-section">
+                <div class="section-header">
+                    <i class="fas fa-comments"></i>
+                    <h2>AI Health Assistant</h2>
+                </div>
+                <div class="section-body">
+                    <p>Ask questions about heart health, arrhythmias, or get explanations about your results.</p>
+                    <div class="qa-container">
+                        <div class="qa-input-group">
+                            <input type="text" id="questionInput" placeholder="Ask a question about heart health..." class="qa-input">
+                            <button class="btn btn-primary" id="askBtn">
+                                <i class="fas fa-paper-plane"></i>
+                                Ask
+                            </button>
+                        </div>
+                        <div id="qaResponse" class="qa-response" style="display: none;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Treatment Suggestions Section -->
+            <div class="section treatment-section">
+                <div class="section-header">
+                    <i class="fas fa-pills"></i>
+                    <h2>Drug & Treatment Suggestions</h2>
+                </div>
+                <div class="section-body">
+                    <p>Get evidence-based treatment recommendations for detected arrhythmias.</p>
+                    <div class="treatment-container">
+                        <div class="treatment-input-group">
+                            <select id="treatmentType" class="treatment-select">
+                                <option value="">Select arrhythmia type...</option>
+                                <option value="Normal Sinus Rhythm (N)">Normal Sinus Rhythm</option>
+                                <option value="Atrial Fibrillation (AF)">Atrial Fibrillation</option>
+                                <option value="Supraventricular Tachycardia (SVT)">Supraventricular Tachycardia</option>
+                                <option value="Ventricular Tachycardia (VT)">Ventricular Tachycardia</option>
+                                <option value="Bradycardia (BR)">Bradycardia</option>
+                            </select>
+                            <button class="btn btn-primary" id="getTreatmentBtn">
+                                <i class="fas fa-search"></i>
+                                Get Treatment
+                            </button>
+                        </div>
+                        <div id="treatmentResponse" class="treatment-response" style="display: none;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error Message -->
+            <div class="alert alert-error" id="errorAlert" style="display: none;">
+                <span id="errorMessage"></span>
+                <button class="alert-close" onclick="closeAlert()">&times;</button>
+            </div>
+
+            <!-- Success Message -->
+            <div class="alert alert-success" id="successAlert" style="display: none;">
+                <span id="successMessage"></span>
+                <button class="alert-close" onclick="closeAlert()">&times;</button>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <p>&copy; 2024 Arrhythmia Detection System. Built with CNN-LSTM Architecture.</p>
+                <p>
+                    <i class="fas fa-info-circle"></i>
+                    This tool is for research and educational purposes. Always consult healthcare professionals for medical decisions.
+                </p>
+            </div>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
